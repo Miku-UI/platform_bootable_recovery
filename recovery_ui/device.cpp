@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2015 The Android Open Source Project
+ * Copyright (C) 2015-2026 The Android Open Source Project
  * Copyright (C) 2019 The LineageOS Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -84,16 +84,22 @@ void Device::ResetUI(RecoveryUI* ui) {
   ui_.reset(ui);
 }
 
-static void RemoveMenuItemForAction(std::vector<menu_action_t>& menu, Device::BuiltinAction action) {
-  menu.erase(
-      std::remove_if(menu.begin(), menu.end(),
-                     [action](const auto& entry) { return entry.second == action; }), menu.end());
-  CHECK(!menu.empty());
+static bool RemoveMenuItemForAction(std::vector<menu_action_t>& menu, Device::BuiltinAction action) {
+  if (std::erase_if(menu,
+                    [action](const auto& entry) { return entry.second == action; }) > 0) {
+    CHECK(!menu.empty());
+    return true;
+  }
+  return false;
 }
 
 void Device::RemoveMenuItemForAction(Device::BuiltinAction action) {
-  ::RemoveMenuItemForAction(g_wipe_actions, action);
-  ::RemoveMenuItemForAction(g_advanced_actions, action);
+  bool removed = ::RemoveMenuItemForAction(g_wipe_actions, action);
+  removed |= ::RemoveMenuItemForAction(g_advanced_actions, action);
+  if (removed) {
+    // Re-populate the menu items.
+    PopulateMenuItems();
+  }
 }
 
 const std::vector<std::string>& Device::GetMenuItems() {
